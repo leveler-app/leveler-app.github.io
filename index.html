@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Leveler</title>
+  <meta name="theme-color" content="#e6e8ec" id="metaTheme">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root {
+      --bg: #e6e8ec;
+      --bg-grad: linear-gradient(160deg, #f3f5f8 0%, #d8dce3 100%);
+      --chassis: linear-gradient(145deg, #f7f8fa, #dee2e8);
+      --chassis-border: rgba(255, 255, 255, 0.9);
+      --surface: rgba(255, 255, 255, 0.78);
+      --well: #1b1f26;
+      --text: #16191d;
+      --muted: #646b75;
+      --accent: #0f9d58;
+      --accent-soft: rgba(15, 157, 88, 0.14);
+      --amber: #e67e22;
+      --danger: #e53935;
+      --tube-bg: linear-gradient(180deg, #d7f2a5 0%, #b7e36b 50%, #96c74a 100%);
+      --hairline: rgba(22, 25, 29, 0.1);
+      --shadow-outer: 0 20px 44px rgba(24, 32, 46, 0.14), 0 4px 12px rgba(24, 32, 46, 0.08);
+      --btn-bg: linear-gradient(180deg, #ffffff 0%, #e4e7ec 100%);
+      --btn-shadow: 0 3px 8px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --font: "Outfit", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", "Cascadia Mono", monospace;
+    }
+
+    body.dark {
+      --bg: #111317;
+      --bg-grad: linear-gradient(160deg, #1b1e24 0%, #0b0d10 100%);
+      --chassis: linear-gradient(145deg, #252931, #181b21);
+      --chassis-border: rgba(255, 255, 255, 0.08);
+      --surface: rgba(28, 32, 40, 0.8);
+      --well: #0a0c0f;
+      --text: #f3f4f6;
+      --muted: #8f98a6;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.18);
+      --hairline: rgba(255, 255, 255, 0.1);
+      --shadow-outer: 0 24px 52px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.4);
+      --btn-bg: linear-gradient(180deg, #30353f 0%, #1f232a 100%);
+      --btn-shadow: 0 4px 10px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: var(--font);
+      color: var(--text);
+      background: var(--bg-grad);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    button, input { font: inherit; color: inherit; }
+
+    .app {
+      max-width: 460px;
+      margin: 0 auto;
+      padding: calc(12px + env(safe-area-inset-top)) 14px calc(32px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 2px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+    .brand h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.025em; }
+    .brand small { display: block; font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+
+    .header-btns { display: flex; gap: 7px; }
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid var(--hairline);
+      background: var(--btn-bg);
+      box-shadow: var(--btn-shadow);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.16s var(--spring);
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn.active { color: var(--accent); border-color: var(--accent); }
+
+    /* Segmented Mode Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.06);
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 6px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s var(--spring);
+    }
+    .tab-btn.active {
+      background: var(--btn-bg);
+      color: var(--text);
+      box-shadow: var(--btn-shadow);
+    }
+
+    /* Machined Metal Panel */
+    .panel {
+      background: var(--chassis);
+      border: 1px solid var(--chassis-border);
+      border-radius: 26px;
+      padding: 16px;
+      box-shadow: var(--shadow-outer);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+    }
+
+    .panel.locked {
+      box-shadow: 0 0 0 2px var(--accent), 0 0 28px var(--accent-soft), var(--shadow-outer);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Main Readout */
+    .readout-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--well);
+      color: #f8fafc;
+      border-radius: 16px;
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.55);
+    }
+    .readout-main {
+      font-family: var(--mono);
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.15s ease;
+    }
+    .readout-main.level-hit {
+      color: #4ade80;
+      text-shadow: 0 0 18px rgba(74, 222, 128, 0.55);
+    }
+    .readout-sub {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.45;
+      color: #94a3b8;
+    }
+    .badge-chip {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      margin-bottom: 3px;
+    }
+    .badge-chip.hit { background: #16a34a; color: #fff; }
+    .badge-chip.hold { background: #e67e22; color: #fff; }
+
+    /* Bullseye 2-Axis Spirit Level */
+    .bullseye-wrap {
+      display: grid;
+      grid-template-columns: 1fr 28px;
+      grid-template-rows: 1fr 28px;
+      gap: 10px;
+      align-items: center;
+      justify-items: center;
+    }
+    .bullseye {
+      position: relative;
+      width: min(64vw, 248px);
+      height: min(64vw, 248px);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 38% 32%, #e6f9b8 0%, #c1e76d 52%, #8ebd3f 100%);
+      border: 4px solid #2b3038;
+      box-shadow:
+        inset 0 8px 22px rgba(0, 0, 0, 0.25),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.45),
+        0 8px 22px rgba(0, 0, 0, 0.18);
+      overflow: hidden;
+    }
+    .bullseye.level-hit {
+      box-shadow:
+        inset 0 8px 22px rgba(0, 0, 0, 0.18),
+        0 0 0 3px var(--accent),
+        0 0 26px var(--accent-soft);
+    }
+    .crosshair-h, .crosshair-v {
+      position: absolute;
+      background: rgba(20, 32, 16, 0.28);
+      pointer-events: none;
+    }
+    .crosshair-h { left: 0; right: 0; top: 50%; height: 1px; }
+    .crosshair-v { top: 0; bottom: 0; left: 50%; width: 1px; }
+    .ring-center, .ring-outer {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 1.5px solid rgba(18, 28, 12, 0.55);
+      pointer-events: none;
+    }
+    .ring-center { width: 42px; height: 42px; }
+    .ring-outer { width: 120px; height: 120px; border-style: dashed; opacity: 0.45; }
+
+    .bubble {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 34px;
+      height: 34px;
+      margin: -17px 0 0 -17px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, rgba(255,255,255,0.96), rgba(240,255,215,0.68) 55%, rgba(160,210,80,0.45));
+      border: 1.5px solid rgba(255, 255, 255, 0.88);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.24), inset 0 -2px 5px rgba(0, 0, 0, 0.12);
+      transform: translate(0px, 0px);
+      transition: transform 0.06s linear;
+    }
+
+    /* Bar Spirit Tubes */
+    .bar-tube-h {
+      width: min(64vw, 248px);
+      height: 26px;
+      border-radius: 999px;
+      background: var(--tube-bg);
+      border: 2px solid #2b3038;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.28);
+      position: relative;
+      overflow: hidden;
+    }
+    .bar-tube-v {
+      width: 26px;
+      height: min(64vw, 248px);
+      border-radius: 999px;
+      background: var(--tube-bg);
+      border: 2px solid #2b3038;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.28);
+      position: relative;
+      overflow: hidden;
+    }
+    .bar-line-h1, .bar-line-h2 {
+      position: absolute; top: 0; bottom: 0; width: 1.5px;
+      background: rgba(15, 25, 10, 0.55);
+    }
+    .bar-line-h1 { left: calc(50% - 17px); }
+    .bar-line-h2 { left: calc(50% + 17px); }
+    .bar-line-v1, .bar-line-v2 {
+      position: absolute; left: 0; right: 0; height: 1.5px;
+      background: rgba(15, 25, 10, 0.55);
+    }
+    .bar-line-v1 { top: calc(50% - 17px); }
+    .bar-line-v2 { top: calc(50% + 17px); }
+
+    .bar-bubble {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 26px;
+      height: 18px;
+      margin: -9px 0 0 -13px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.95), rgba(235,255,205,0.6));
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+      transition: transform 0.06s linear;
+    }
+    .bar-tube-v .bar-bubble {
+      width: 18px;
+      height: 26px;
+      margin: -13px 0 0 -9px;
+    }
+
+    /* Controls Grid */
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+    .ctrl-btn {
+      border: 1px solid var(--hairline);
+      background: var(--btn-bg);
+      box-shadow: var(--btn-shadow);
+      border-radius: 12px;
+      padding: 9px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: transform 0.14s var(--spring), background 0.2s ease, color 0.2s ease;
+    }
+    .ctrl-btn:active { transform: scale(0.95); }
+    .ctrl-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    .ctrl-btn.warn.active {
+      background: var(--amber);
+      color: #fff;
+    }
+
+    .sim-box {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    /* Camera Protractor */
+    .cam-stage {
+      position: relative;
+      width: 100%;
+      height: 310px;
+      border-radius: 18px;
+      overflow: hidden;
+      background:
+        linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px),
+        #12161d;
+      background-size: 28px 28px;
+      border: 2px solid #2b3038;
+      touch-action: none;
+    }
+    .cam-stage video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .prot-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      touch-action: none;
+    }
+    .prot-readout {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 3;
+      background: rgba(12, 16, 22, 0.78);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    /* Calibrated Screen Ruler */
+    .ruler-stage {
+      position: relative;
+      width: 100%;
+      height: 330px;
+      border-radius: 18px;
+      background: #f9fafb;
+      color: #111827;
+      border: 2px solid #2b3038;
+      overflow: hidden;
+      touch-action: none;
+      box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+    body.dark .ruler-stage {
+      background: #14181f;
+      color: #e5e7eb;
+    }
+    .ruler-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .jaw {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      cursor: ns-resize;
+      z-index: 3;
+      touch-action: none;
+    }
+    .jaw-line {
+      width: 100%;
+      height: 2.5px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-soft);
+    }
+    .jaw-handle {
+      position: absolute;
+      right: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+    .ruler-band {
+      position: absolute;
+      left: 0;
+      right: 0;
+      background: var(--accent-soft);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .ruler-center-readout {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 2;
+      background: var(--well);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-family: var(--mono);
+      text-align: right;
+      pointer-events: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .ruler-center-readout strong { display: block; font-size: 18px; }
+    .ruler-center-readout span { font-size: 10.5px; color: #94a3b8; }
+
+    /* Log Card */
+    .log-card {
+      background: var(--surface);
+      border: 1px solid var(--chassis-border);
+      border-radius: 20px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .log-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+    }
+    .log-list { display: flex; flex-direction: column; gap: 6px; }
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+    }
+    .log-item .val { font-family: var(--mono); color: var(--accent); }
+    .log-del { border: none; background: none; color: var(--muted); font-size: 15px; cursor: pointer; padding-left: 8px; }
+
+    /* Calibration Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      backdrop-filter: blur(6px);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      z-index: 40;
+    }
+    .modal {
+      width: min(100%, 380px);
+      background: var(--chassis);
+      border: 1px solid var(--chassis-border);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: var(--shadow-outer);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .cal-bar-wrap {
+      padding: 14px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .cal-card-ref {
+      height: 44px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0f9d58, #0b7a44);
+      border: 2px solid #fff;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: #14161a;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s var(--spring);
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <div>
+          <h1>Leveler</h1>
+          <small>Precision Workshop Toolkit</small>
+        </div>
+      </div>
+      <div class="header-btns">
+        <button id="installBtn" class="icon-btn hidden" onclick="installPWA()" title="Install App">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </button>
+        <button id="soundBtn" class="icon-btn active" onclick="toggleSound()" title="Toggle Lock Sound">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+        <button class="icon-btn" onclick="toggleTheme()" title="Toggle Theme">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mode Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="level" onclick="switchTab('level')">Level</button>
+      <button class="tab-btn" data-tab="protractor" onclick="switchTab('protractor')">Protractor</button>
+      <button class="tab-btn" data-tab="ruler" onclick="switchTab('ruler')">Ruler</button>
+    </div>
+
+    <!-- TAB 1: SPIRIT LEVEL -->
+    <section id="tab-level" class="panel">
+      <div class="readout-row">
+        <div>
+          <span id="statusBadge" class="badge-chip">Live</span>
+          <div id="mainAngle" class="readout-main">0.0°</div>
+        </div>
+        <div class="readout-sub">
+          <div id="xyReadout">X: 0.0° &nbsp; Y: 0.0°</div>
+          <div id="unitHint">Unit: Degrees</div>
+          <div id="zeroHint" class="hidden" style="color:#f59e0b;">Tare Active</div>
+        </div>
+      </div>
+
+      <div class="bullseye-wrap">
+        <div id="bullseye" class="bullseye">
+          <div class="crosshair-h"></div>
+          <div class="crosshair-v"></div>
+          <div class="ring-outer"></div>
+          <div class="ring-center"></div>
+          <div id="bullBubble" class="bubble"></div>
+        </div>
+        <div class="bar-tube-v">
+          <div class="bar-line-v1"></div>
+          <div class="bar-line-v2"></div>
+          <div id="vBubble" class="bar-bubble"></div>
+        </div>
+        <div class="bar-tube-h">
+          <div class="bar-line-h1"></div>
+          <div class="bar-line-h2"></div>
+          <div id="hBubble" class="bar-bubble"></div>
+        </div>
+        <div style="font-family:var(--mono);font-size:10px;font-weight:800;color:var(--muted);">XY</div>
+      </div>
+
+      <div class="btn-row">
+        <button id="sensorBtn" class="ctrl-btn" onclick="enableSensors()">Sensors</button>
+        <button id="zeroBtn" class="ctrl-btn warn" onclick="toggleZero()">Zero</button>
+        <button id="holdBtn" class="ctrl-btn warn" onclick="toggleHold()">Hold</button>
+        <button class="ctrl-btn" onclick="cycleUnit()">Unit</button>
+      </div>
+
+      <div class="btn-row" style="grid-template-columns: 1fr 1fr;">
+        <button id="simBtn" class="ctrl-btn" onclick="toggleSim()">Desktop Sim</button>
+        <button class="ctrl-btn" style="color:var(--accent);" onclick="saveLevelLog()">Save Reading</button>
+      </div>
+
+      <div id="simBox" class="sim-box hidden">
+        <label class="slider-row">
+          <span style="width:44px;">Tilt X</span>
+          <input type="range" id="simX" min="-90" max="90" step="0.5" value="0">
+          <span id="simXVal" style="width:36px;text-align:right;font-family:var(--mono);">0°</span>
+        </label>
+        <label class="slider-row">
+          <span style="width:44px;">Tilt Y</span>
+          <input type="range" id="simY" min="-90" max="90" step="0.5" value="0">
+          <span id="simYVal" style="width:36px;text-align:right;font-family:var(--mono);">0°</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- TAB 2: CAMERA PROTRACTOR -->
+    <section id="tab-protractor" class="panel hidden">
+      <div class="cam-stage" id="camStage">
+        <video id="camVideo" autoplay playsinline muted></video>
+        <div id="protReadout" class="prot-readout">∠ 45.0°</div>
+        <svg id="protSvg" class="prot-svg" viewBox="0 0 360 310">
+          <g id="protScale"></g>
+          <line id="rayA" x1="180" y1="265" x2="290" y2="265" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"/>
+          <line id="rayB" x1="180" y1="265" x2="260" y2="170" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+          <path id="angleArc" d="" fill="rgba(34,197,94,0.18)" stroke="#22c55e" stroke-width="1.5"/>
+          <circle cx="180" cy="265" r="7" fill="#fff" stroke="#111" stroke-width="2"/>
+          <circle id="handleA" cx="290" cy="265" r="14" fill="rgba(34,197,94,0.35)" stroke="#22c55e" stroke-width="2.5" style="cursor:grab;"/>
+          <circle id="handleB" cx="260" cy="170" r="14" fill="rgba(245,158,11,0.35)" stroke="#f59e0b" stroke-width="2.5" style="cursor:grab;"/>
+        </svg>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);text-align:center;">
+        Drag the <strong style="color:#22c55e;">green</strong> &amp; <strong style="color:#f59e0b;">amber</strong> handles to measure any corner or slope.
+      </div>
+      <div class="btn-row" style="grid-template-columns: repeat(3, 1fr);">
+        <button id="camBtn" class="ctrl-btn" onclick="toggleCamera()">Camera On</button>
+        <button class="ctrl-btn" onclick="resetProtractor()">Reset 45°</button>
+        <button class="ctrl-btn" style="color:var(--accent);" onclick="saveProtractorLog()">Save Angle</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: CALIBRATED SCREEN RULER -->
+    <section id="tab-ruler" class="panel hidden">
+      <div id="rulerStage" class="ruler-stage">
+        <canvas id="rulerCanvas" class="ruler-canvas"></canvas>
+        <div id="rulerBand" class="ruler-band"></div>
+        <div id="jawTop" class="jaw" style="top:30px;">
+          <div class="jaw-line"></div>
+          <span class="jaw-handle">A</span>
+        </div>
+        <div id="jawBottom" class="jaw" style="top:150px;">
+          <div class="jaw-line"></div>
+          <span class="jaw-handle">B</span>
+        </div>
+        <div class="ruler-center-readout">
+          <strong id="calMm">30.0 mm</strong>
+          <span id="calIn">1.18 in</span>
+        </div>
+      </div>
+
+      <div class="btn-row" style="grid-template-columns: repeat(3, 1fr);">
+        <button class="ctrl-btn" onclick="openCalModal()">Calibrate</button>
+        <button id="rulerUnitBtn" class="ctrl-btn" onclick="toggleRulerUnit()">mm / in</button>
+        <button class="ctrl-btn" style="color:var(--accent);" onclick="saveRulerLog()">Save Size</button>
+      </div>
+    </section>
+
+    <!-- Local Measurement Log -->
+    <section class="log-card">
+      <div class="log-head">
+        <span>Saved Measurements</span>
+        <button style="border:none;background:none;color:var(--danger);font-size:10.5px;font-weight:800;cursor:pointer;" onclick="clearLogs()">Clear</button>
+      </div>
+      <div id="logList" class="log-list">
+        <div style="font-size:12px;color:var(--muted);">No saved measurements yet.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Screen Calibration Modal -->
+  <div id="calModal" class="modal-bg hidden">
+    <div class="modal">
+      <h3 style="font-size:16px;font-weight:800;">Calibrate Screen Ruler</h3>
+      <p style="font-size:12.5px;color:var(--muted);line-height:1.45;">
+        Place a standard bank card (<strong>85.6 mm</strong> wide) on the green bar and adjust the slider until the bar matches the card's exact width.
+      </p>
+      <div class="cal-bar-wrap">
+        <div id="calCardRef" class="cal-card-ref" style="width:280px;">85.6 mm Card</div>
+        <input type="range" id="calSlider" min="180" max="420" step="1" value="323" style="width:100%;accent-color:var(--accent);">
+      </div>
+      <div class="btn-row" style="grid-template-columns: 1fr 1fr;">
+        <button class="ctrl-btn" onclick="closeCalModal()">Cancel</button>
+        <button class="ctrl-btn active" onclick="saveCalibration()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    /* Theme & Sound */
+    let soundOn = true;
+    function toggleTheme() {
+      document.body.classList.toggle('dark');
+      const isDark = document.body.classList.contains('dark');
+      localStorage.setItem('leveler_theme', isDark ? 'dark' : 'light');
+      $('metaTheme').setAttribute('content', isDark ? '#111317' : '#e6e8ec');
+      drawRuler();
+    }
+    function toggleSound() {
+      soundOn = !soundOn;
+      $('soundBtn').classList.toggle('active', soundOn);
+      toast(soundOn ? 'Lock chime on' : 'Lock chime muted');
+    }
+
+    let audioCtx = null;
+    function playLockTick() {
+      if (!soundOn) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new AC();
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1040, audioCtx.currentTime);
+        g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.06);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.065);
+      } catch (e) {}
+    }
+
+    /* Tabs */
+    let currentTab = 'level';
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      ['level', 'protractor', 'ruler'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== tab));
+      if (tab === 'ruler') drawRuler();
+      if (tab !== 'protractor' && camStream) stopCamera();
+    }
+
+    /* ======================================================
+       1. SPIRIT LEVEL ENGINE
+       ====================================================== */
+    let rawX = 0, rawY = 0; // degrees
+    let zeroX = 0, zeroY = 0;
+    let isZeroed = false;
+    let isHeld = false;
+    let simMode = false;
+    let lastLocked = false;
+    const UNITS = ['deg', 'pct', 'pitch'];
+    let unitIdx = 0;
+
+    function formatAngle(deg) {
+      const u = UNITS[unitIdx];
+      if (u === 'pct') return (Math.tan(Math.min(85, Math.abs(deg)) * Math.PI / 180) * 100 * Math.sign(deg || 0)).toFixed(1) + '%';
+      if (u === 'pitch') return (Math.tan(Math.min(85, Math.abs(deg)) * Math.PI / 180) * 12).toFixed(1) + ':12';
+      return deg.toFixed(1) + '°';
+    }
+
+    function cycleUnit() {
+      unitIdx = (unitIdx + 1) % UNITS.length;
+      const labels = { deg: 'Degrees', pct: 'Grade %', pitch: 'Pitch (in/ft)' };
+      $('unitHint').textContent = 'Unit: ' + labels[UNITS[unitIdx]];
+      updateLevelUI();
+    }
+
+    function toggleZero() {
+      if (isZeroed) {
+        isZeroed = false;
+        zeroX = 0; zeroY = 0;
+        toast('Zero cleared');
+      } else {
+        isZeroed = true;
+        zeroX = rawX; zeroY = rawY;
+        toast('Relative zero set');
+      }
+      $('zeroBtn').classList.toggle('active', isZeroed);
+      $('zeroHint').classList.toggle('hidden', !isZeroed);
+      updateLevelUI();
+    }
+
+    function toggleHold() {
+      isHeld = !isHeld;
+      $('holdBtn').classList.toggle('active', isHeld);
+      $('statusBadge').textContent = isHeld ? 'Hold' : 'Live';
+      $('statusBadge').className = 'badge-chip' + (isHeld ? ' hold' : '');
+      updateLevelUI();
+    }
+
+    function toggleSim() {
+      simMode = !simMode;
+      $('simBtn').classList.toggle('active', simMode);
+      $('simBox').classList.toggle('hidden', !simMode);
+      if (simMode) {
+        rawX = parseFloat($('simX').value);
+        rawY = parseFloat($('simY').value);
+        updateLevelUI();
+      }
+    }
+
+    $('simX').addEventListener('input', e => {
+      rawX = parseFloat(e.target.value);
+      $('simXVal').textContent = rawX.toFixed(0) + '°';
+      if (simMode && !isHeld) updateLevelUI();
+    });
+    $('simY').addEventListener('input', e => {
+      rawY = parseFloat(e.target.value);
+      $('simYVal').textContent = rawY.toFixed(0) + '°';
+      if (simMode && !isHeld) updateLevelUI();
+    });
+
+    function onOrientation(e) {
+      if (simMode || isHeld) return;
+      if (e.gamma == null || e.beta == null) return;
+      rawX = Math.max(-90, Math.min(90, e.gamma));
+      rawY = Math.max(-90, Math.min(90, e.beta));
+      updateLevelUI();
+    }
+
+    async function enableSensors() {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try {
+          const res = await DeviceOrientationEvent.requestPermission();
+          if (res !== 'granted') return toast('Motion permission denied');
+        } catch (err) {
+          return toast('Unable to enable sensors');
+        }
+      }
+      window.addEventListener('deviceorientation', onOrientation);
+      $('sensorBtn').classList.add('active');
+      $('sensorBtn').textContent = 'Live';
+      toast('Motion sensors active');
+    }
+
+    function isSnapAngle(val) {
+      const a = Math.abs(val);
+      return a <= 0.35 || Math.abs(a - 45) <= 0.35 || Math.abs(a - 90) <= 0.4;
+    }
+
+    function updateLevelUI() {
+      const x = isZeroed ? rawX - zeroX : rawX;
+      const y = isZeroed ? rawY - zeroY : rawY;
+      const primary = Math.abs(x) >= Math.abs(y) ? x : y;
+      const hitLevel = Math.abs(x) <= 0.35 && Math.abs(y) <= 0.35;
+      const hitEdge = isSnapAngle(primary);
+
+      $('mainAngle').textContent = formatAngle(primary);
+      $('xyReadout').textContent = `X: ${x.toFixed(1)}°   Y: ${y.toFixed(1)}°`;
+
+      $('mainAngle').classList.toggle('level-hit', hitLevel || hitEdge);
+      $('bullseye').classList.toggle('level-hit', hitLevel);
+      $('tab-level').classList.toggle('locked', hitLevel);
+
+      if (!isHeld) {
+        $('statusBadge').textContent = hitLevel ? 'LEVEL 0.0°' : (hitEdge ? 'LOCKED' : 'Live');
+        $('statusBadge').className = 'badge-chip' + ((hitLevel || hitEdge) ? ' hit' : '');
+      }
+
+      if ((hitLevel || hitEdge) && !lastLocked && !isHeld) {
+        if (navigator.vibrate) navigator.vibrate(28);
+        playLockTick();
+      }
+      lastLocked = hitLevel || hitEdge;
+
+      // Move bubbles (clamp inside tube)
+      const maxR = ($('bullseye').clientWidth / 2) - 24;
+      const bx = Math.max(-maxR, Math.min(maxR, (x / 45) * maxR));
+      const by = Math.max(-maxR, Math.min(maxR, (y / 45) * maxR));
+      const dist = Math.hypot(bx, by);
+      const scale = dist > maxR ? maxR / dist : 1;
+      $('bullBubble').style.transform = `translate(${(bx * scale).toFixed(1)}px, ${(by * scale).toFixed(1)}px)`;
+
+      const hMax = ($('tab-level').querySelector('.bar-tube-h').clientWidth / 2) - 18;
+      $('hBubble').style.transform = `translate(${Math.max(-hMax, Math.min(hMax, (x / 45) * hMax)).toFixed(1)}px, 0px)`;
+      const vMax = ($('tab-level').querySelector('.bar-tube-v').clientHeight / 2) - 18;
+      $('vBubble').style.transform = `translate(0px, ${Math.max(-vMax, Math.min(vMax, (y / 45) * vMax)).toFixed(1)}px)`;
+    }
+
+    /* ======================================================
+       2. CAMERA OVERLAY PROTRACTOR
+       ====================================================== */
+    let camStream = null;
+    const PCX = 180, PCY = 265, PR = 128;
+    let angA = 0;   // degrees from right horizontal (0..180)
+    let angB = 45;
+
+    function buildProtractorScale() {
+      let s = `<path d="M ${PCX - PR} ${PCY} A ${PR} ${PR} 0 0 1 ${PCX + PR} ${PCY}" fill="rgba(0,0,0,0.22)" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>`;
+      for (let d = 0; d <= 180; d += 5) {
+        const rad = d * Math.PI / 180;
+        const major = d % 30 === 0;
+        const mid = d % 10 === 0;
+        const rIn = major ? PR - 14 : (mid ? PR - 9 : PR - 5);
+        const x1 = PCX + rIn * Math.cos(rad);
+        const y1 = PCY - rIn * Math.sin(rad);
+        const x2 = PCX + PR * Math.cos(rad);
+        const y2 = PCY - PR * Math.sin(rad);
+        s += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="rgba(255,255,255,${major ? 0.9 : 0.45})" stroke-width="${major ? 1.8 : 1}"/>`;
+        if (major) {
+          const lx = PCX + (PR - 26) * Math.cos(rad);
+          const ly = PCY - (PR - 26) * Math.sin(rad) + 4;
+          s += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700" font-family="ui-monospace, monospace">${d}°</text>`;
+        }
+      }
+      $('protScale').innerHTML = s;
+    }
+
+    function updateProtractorRays() {
+      const ra = angA * Math.PI / 180;
+      const rb = angB * Math.PI / 180;
+      const ax = PCX + (PR - 6) * Math.cos(ra), ay = PCY - (PR - 6) * Math.sin(ra);
+      const bx = PCX + (PR - 6) * Math.cos(rb), by = PCY - (PR - 6) * Math.sin(rb);
+      $('rayA').setAttribute('x2', ax); $('rayA').setAttribute('y2', ay);
+      $('handleA').setAttribute('cx', ax); $('handleA').setAttribute('cy', ay);
+      $('rayB').setAttribute('x2', bx); $('rayB').setAttribute('y2', by);
+      $('handleB').setAttribute('cx', bx); $('handleB').setAttribute('cy', by);
+
+      const minA = Math.min(angA, angB), maxA = Math.max(angA, angB);
+      const diff = maxA - minA;
+      const rArc = 52;
+      const sx = PCX + rArc * Math.cos(minA * Math.PI / 180), sy = PCY - rArc * Math.sin(minA * Math.PI / 180);
+      const ex = PCX + rArc * Math.cos(maxA * Math.PI / 180), ey = PCY - rArc * Math.sin(maxA * Math.PI / 180);
+      $('angleArc').setAttribute('d', `M ${PCX} ${PCY} L ${sx} ${sy} A ${rArc} ${rArc} 0 0 0 ${ex} ${ey} Z`);
+      $('protReadout').textContent = `∠ ${diff.toFixed(1)}°`;
+    }
+
+    function resetProtractor() {
+      angA = 0; angB = 45;
+      updateProtractorRays();
+    }
+
+    let dragHandle = null;
+    function getSvgAngle(ev) {
+      const rect = $('protSvg').getBoundingClientRect();
+      const pt = ev.touches ? ev.touches[0] : ev;
+      const x = ((pt.clientX - rect.left) / rect.width) * 360;
+      const y = ((pt.clientY - rect.top) / rect.height) * 310;
+      let deg = Math.atan2(PCY - y, x - PCX) * 180 / Math.PI;
+      if (deg < 0) deg = x < PCX ? 180 : 0;
+      return Math.max(0, Math.min(180, deg));
+    }
+    ['handleA', 'handleB'].forEach(id => {
+      $(id).addEventListener('pointerdown', e => { dragHandle = id; e.preventDefault(); });
+    });
+    window.addEventListener('pointermove', e => {
+      if (!dragHandle) return;
+      const d = getSvgAngle(e);
+      if (dragHandle === 'handleA') angA = d;
+      else angB = d;
+      updateProtractorRays();
+    });
+    window.addEventListener('pointerup', () => dragHandle = null);
+
+    async function toggleCamera() {
+      if (camStream) { stopCamera(); return; }
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        $('camVideo').srcObject = camStream;
+        $('camBtn').classList.add('active');
+        $('camBtn').textContent = 'Camera Off';
+      } catch (e) {
+        toast('Camera unavailable — using grid mode');
+      }
+    }
+    function stopCamera() {
+      if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+      $('camVideo').srcObject = null;
+      $('camBtn').classList.remove('active');
+      $('camBtn').textContent = 'Camera On';
+    }
+
+    /* ======================================================
+       3. CALIBRATED SCREEN RULER & CALIPERS
+       ====================================================== */
+    let pxPerMm = parseFloat(localStorage.getItem('leveler_px_mm')) || (323 / 85.6);
+    let jawTopY = 36;
+    let jawBotY = 160;
+    let rulerPrimaryMetric = true;
+
+    function drawRuler() {
+      const c = $('rulerCanvas');
+      const rect = $('rulerStage').getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      c.width = Math.floor(rect.width * dpr);
+      c.height = Math.floor(rect.height * dpr);
+      const ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      const isDark = document.body.classList.contains('dark');
+      const ink = isDark ? '#e5e7eb' : '#1f2937';
+      ctx.strokeStyle = ink;
+      ctx.fillStyle = ink;
+      ctx.font = '700 10px ui-monospace, monospace';
+
+      // Left edge: Millimeters
+      const totalMm = Math.floor(rect.height / pxPerMm);
+      for (let mm = 0; mm <= totalMm; mm++) {
+        const y = mm * pxPerMm;
+        const len = mm % 10 === 0 ? 28 : (mm % 5 === 0 ? 18 : 11);
+        ctx.lineWidth = mm % 10 === 0 ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(len, y);
+        ctx.stroke();
+        if (mm % 10 === 0 && mm > 0) {
+          ctx.fillText(String(mm / 10), len + 5, y + 3.5);
+        }
+      }
+
+      // Subtle cm label
+      ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
+      ctx.fillText('cm', 34, 14);
+
+      updateCaliperUI();
+    }
+
+    function updateCaliperUI() {
+      const y1 = Math.min(jawTopY, jawBotY);
+      const y2 = Math.max(jawTopY, jawBotY);
+      $('jawTop').style.top = (jawTopY - 11) + 'px';
+      $('jawBottom').style.top = (jawBotY - 11) + 'px';
+      $('rulerBand').style.top = y1 + 'px';
+      $('rulerBand').style.height = (y2 - y1) + 'px';
+
+      const mm = (y2 - y1) / pxPerMm;
+      const inch = mm / 25.4;
+      if (rulerPrimaryMetric) {
+        $('calMm').textContent = mm.toFixed(1) + ' mm';
+        $('calIn').textContent = inch.toFixed(2) + ' in';
+      } else {
+        $('calMm').textContent = inch.toFixed(2) + ' in';
+        $('calIn').textContent = mm.toFixed(1) + ' mm';
+      }
+    }
+
+    function toggleRulerUnit() {
+      rulerPrimaryMetric = !rulerPrimaryMetric;
+      updateCaliperUI();
+    }
+
+    let dragJaw = null;
+    ['jawTop', 'jawBottom'].forEach(id => {
+      $(id).addEventListener('pointerdown', e => { dragJaw = id; e.preventDefault(); });
+    });
+    window.addEventListener('pointermove', e => {
+      if (!dragJaw) return;
+      const rect = $('rulerStage').getBoundingClientRect();
+      const y = Math.max(4, Math.min(rect.height - 4, e.clientY - rect.top));
+      if (dragJaw === 'jawTop') jawTopY = y;
+      else jawBotY = y;
+      updateCaliperUI();
+    });
+    window.addEventListener('pointerup', () => dragJaw = null);
+
+    /* Calibration Modal */
+    function openCalModal() {
+      const curPx = Math.round(pxPerMm * 85.6);
+      $('calSlider').value = Math.max(180, Math.min(420, curPx));
+      $('calCardRef').style.width = $('calSlider').value + 'px';
+      $('calModal').classList.remove('hidden');
+    }
+    function closeCalModal() { $('calModal').classList.add('hidden'); }
+    $('calSlider').addEventListener('input', e => {
+      $('calCardRef').style.width = e.target.value + 'px';
+    });
+    function saveCalibration() {
+      pxPerMm = parseFloat($('calSlider').value) / 85.6;
+      localStorage.setItem('leveler_px_mm', String(pxPerMm));
+      closeCalModal();
+      drawRuler();
+      toast('Ruler calibrated');
+    }
+
+    /* ======================================================
+       SAVED MEASUREMENTS LOG (LOCALSTORAGE)
+       ====================================================== */
+    const LOG_KEY = 'leveler_logs_v1';
+    let logs = [];
+    try { logs = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch (e) {}
+
+    function pushLog(type, value) {
+      logs.unshift({ id: Date.now(), type, value, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      logs = logs.slice(0, 12);
+      localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+      renderLogs();
+      toast('Saved ' + value);
+    }
+    function saveLevelLog() {
+      const x = isZeroed ? rawX - zeroX : rawX;
+      const y = isZeroed ? rawY - zeroY : rawY;
+      pushLog('Level', `X ${x.toFixed(1)}° / Y ${y.toFixed(1)}°`);
+    }
+    function saveProtractorLog() {
+      pushLog('Angle', `∠ ${Math.abs(angB - angA).toFixed(1)}°`);
+    }
+    function saveRulerLog() {
+      const mm = Math.abs(jawBotY - jawTopY) / pxPerMm;
+      pushLog('Size', `${mm.toFixed(1)} mm (${(mm / 25.4).toFixed(2)} in)`);
+    }
+    function deleteLog(id) {
+      logs = logs.filter(l => l.id !== id);
+      localStorage.setItem(LOG_KEY, JSON.stringify(logs));
+      renderLogs();
+    }
+    function clearLogs() {
+      logs = [];
+      localStorage.setItem(LOG_KEY, '[]');
+      renderLogs();
+    }
+    function renderLogs() {
+      if (!logs.length) {
+        $('logList').innerHTML = '<div style="font-size:12px;color:var(--muted);">No saved measurements yet.</div>';
+        return;
+      }
+      $('logList').innerHTML = logs.map(l => `
+        <div class="log-item">
+          <span>${l.type} <span style="color:var(--muted);font-size:10.5px;">· ${l.time}</span></span>
+          <span><span class="val">${l.value}</span><button class="log-del" onclick="deleteLog(${l.id})">×</button></span>
+        </div>
+      `).join('');
+    }
+
+    /* PWA Install */
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => {
+      deferredPrompt = e;
+      $('installBtn').classList.remove('hidden');
+    });
+    function installPWA() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.finally(() => {
+        deferredPrompt = null;
+        $('installBtn').classList.add('hidden');
+      });
+    }
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    /* Init */
+    if (localStorage.getItem('leveler_theme') === 'dark') {
+      document.body.classList.add('dark');
+      $('metaTheme').setAttribute('content', '#111317');
+    }
+    buildProtractorScale();
+    updateProtractorRays();
+    updateLevelUI();
+    renderLogs();
+    window.addEventListener('resize', () => {
+      if (currentTab === 'ruler') drawRuler();
+    });
+  </script>
+</body>
+</html>
